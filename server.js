@@ -6,20 +6,55 @@ const app = express();
 const server = http.createServer(app);
 const io = new Server(server);
 
+// Serve frontend
 app.use(express.static("public"));
+
+// Store users
+const users = {};
 
 io.on("connection", (socket) => {
     console.log("User connected:", socket.id);
 
-    socket.on("chat message", (data) => {
-        io.emit("chat message", data);
+    // Join
+    socket.on("join", (username) => {
+        if (!username) return;
+
+        users[username] = socket.id;
+        socket.username = username;
+
+        console.log(username + " joined");
     });
 
+    // Private message
+    socket.on("private message", ({ to, message }) => {
+        if (!to || !message) return;
+
+        const targetSocket = users[to];
+
+        if (targetSocket) {
+            io.to(targetSocket).emit("private message", {
+                from: socket.username,
+                message: message
+            });
+        } else {
+            console.log("User not found:", to);
+        }
+    });
+
+    // Disconnect
     socket.on("disconnect", () => {
-        console.log("User disconnected:", socket.id);
+        if (socket.username) {
+            console.log(socket.username + " disconnected");
+            delete users[socket.username];
+        } else {
+            console.log("User disconnected:", socket.id);
+        }
     });
 });
 
-server.listen(3000, () => {
-    console.log("🔥 Server running on port 3000");
-});
+// Start server
+const PORT = process.env.PORT || 3000;
+
+server.listen(PORT, () => {
+    console.log("Server running on port " + PORT);
+});});

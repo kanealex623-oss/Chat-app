@@ -1,41 +1,96 @@
 <!DOCTYPE html>
 <html>
 <head>
-  <title>Chat App</title>
+    <title>Chat App</title>
+    <style>
+        body {
+            font-family: Arial;
+            padding: 20px;
+        }
+        input {
+            padding: 8px;
+            margin: 5px;
+        }
+        button {
+            padding: 8px;
+        }
+        #messages {
+            margin-top: 20px;
+            border: 1px solid #ccc;
+            height: 200px;
+            overflow-y: scroll;
+            padding: 10px;
+        }
+    </style>
 </head>
 <body>
-  <h2>Chat App 💬</h2>
 
-  <ul id="messages"></ul>
+<h2>💬 Simple Chat App</h2>
 
-  <input id="msg" placeholder="Type message..." />
-  <button onclick="sendMessage()">Send</button>
+<h3>Join Chat</h3>
+<input id="username" placeholder="Enter your name">
+<button onclick="joinChat()">Join</button>
 
-  <script src="/socket.io/socket.io.js"></script>
-  <script>
-    const socket = io();
+<h3>Send Message</h3>
+<input id="to" placeholder="Send to (username)">
+<input id="message" placeholder="Type message">
+<button onclick="sendMessage()">Send</button>
 
-    let username = prompt("Enter your name:");
-    if (!username) username = "User";
+<h3>Messages</h3>
+<div id="messages"></div>
 
-    function sendMessage() {
-      const msg = document.getElementById("msg").value;
+<!-- Socket.IO -->
+<script src="/socket.io/socket.io.js"></script>
 
-      if (msg.trim() === "") return;
+<script>
+const socket = io();
 
-      socket.emit("chat message", {
-        user: username,
-        text: msg
-      });
+let username = "";
 
-      document.getElementById("msg").value = "";
+// Join chat
+function joinChat() {
+    username = document.getElementById("username").value;
+
+    if (!username) {
+        alert("Enter a username!");
+        return;
     }
 
-    socket.on("chat message", function(data) {
-      const li = document.createElement("li");
-      li.textContent = data.user + ": " + data.text;
-      document.getElementById("messages").appendChild(li);
-    });
-  </script>
+    socket.emit("join", username);
+    addMessage("Me: " + message);}
+
+// Send message
+function sendMessage() {
+    const to = document.getElementById("to").value;
+    const message = document.getElementById("message").value;
+
+    if (!to || !message) {
+        alert("Fill all fields!");
+        return;
+    }
+
+    socket.emit("private message", { to, message });
+
+    addMessage("📤 You to " + to + ": " + message);
+
+    document.getElementById("message").value = "";
+}
+
+// Receive message
+socket.on("private message", (data) => {
+    addMessage("📩 " + data.from + ": " + data.message);
+});
+
+// Add message to UI
+function addMessage(msg) {
+    const div = document.createElement("div");
+    div.textContent = msg;
+
+    const messages = document.getElementById("messages");
+    messages.appendChild(div);
+    messages.scrollTop = messages.scrollHeight;
+}
+</script>
+
 </body>
 </html>
